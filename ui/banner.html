@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:700 22px "Segoe UI Variable Display","Segoe UI",sans-serif}
+#box{margin:4px auto;width:max-content;max-width:90vw;height:46px;line-height:46px;padding:0 28px;border-radius:23px;color:#231f2b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slide{animation:slide 9s linear infinite}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes slide{from{transform:translateX(60vw)}to{transform:translateX(-60vw)}}
+@keyframes pulse{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<div id="box"></div>
+<script>
+function show(m){const b=document.getElementById('box');b.textContent=m.text;b.style.background=/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#ffc9a3';b.className=['slide','pulse'].includes(m.motion)?m.motion:''}
+</script>

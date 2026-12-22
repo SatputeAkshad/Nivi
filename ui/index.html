@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nivi</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="island">
+  <div id="closed"><span class="moon"><i></i><i></i><b></b></span><span id="line"></span><span class="eq" id="live"></span></div>
+  <div id="open">
+    <header><span class="moon"><i></i><i></i><b></b></span><b id="hello"></b><div id="subs"></div><button class="x ic" id="brush" title="Change the look" aria-label="Change the look" onclick="go('Look')">&#xE771;</button></header>
+    <main id="main"></main>
+    <nav id="nav"></nav>
+  </div>
+  <div id="note" role="status"></div>
+</div>
+<script src="core.js"></script>
+<script src="home.js"></script>
+<script src="stash.js"></script>
+<script src="time.js"></script>
+<script src="tools.js"></script>
+<script src="more.js"></script>
+<script src="look.js"></script>
+<script>start();</script>
+</body>
+</html>
