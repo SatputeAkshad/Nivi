@@ -5,8 +5,11 @@
 mod beam;
 mod clips;
 mod coding;
+mod convert;
+mod dock;
 mod media;
 mod night;
+mod notices;
 mod pc;
 mod pocket;
 mod screen;
@@ -14,6 +17,7 @@ mod sound;
 mod store;
 mod system;
 mod tray;
+mod update;
 mod web;
 
 use std::borrow::Cow;
@@ -42,6 +46,7 @@ use media::{Command, Media};
 use sound::Sound;
 
 const BANNER: &str = include_str!("../ui/banner.html");
+const DOCK_PAGE: &str = include_str!("../ui/dock.html");
 const CLOSED: (f64, f64) = (250.0, 40.0);
 const SHELVES: usize = 3;
 
@@ -51,6 +56,9 @@ enum Message {
     Hotkey,
     /// Picked from the tray icon, or asked for by starting Nivi again.
     Tray(String),
+    FromDock(String),
+    /// The new version has started; this one is to end.
+    Updated(u64),
     Dragging,
     Dropped(Vec<PathBuf>),
     /// The answer to something the page asked for that took a while.
@@ -68,6 +76,8 @@ fn page(path: &str) -> (&'static str, &'static str) {
         "/stash.js" => ("text/javascript", include_str!("../ui/stash.js")),
         "/time.js" => ("text/javascript", include_str!("../ui/time.js")),
         "/tools.js" => ("text/javascript", include_str!("../ui/tools.js")),
+        "/extra.js" => ("text/javascript", include_str!("../ui/extra.js")),
+        "/lang.js" => ("text/javascript", include_str!("../ui/lang.js")),
         "/more.js" => ("text/javascript", include_str!("../ui/more.js")),
         "/look.js" => ("text/javascript", include_str!("../ui/look.js")),
         _ => ("text/html", include_str!("../ui/index.html")),
@@ -164,6 +174,12 @@ struct App {
     front: (bool, bool),
     /// The island was put away from the tray menu.
     off: bool,
+    dock: dock::Dock,
+    /// The colours the dock borrows from the island.
+    colours: Value,
+    notices: Value,
+    /// The file picked for converting.
+    picked: Option<PathBuf>,
 }
 
 impl App {
@@ -396,6 +412,50 @@ impl App {
                 }
             }
             "screenshot" => shell("ms-screenclip:"),
+            "dock_get" => return Some(Ok(json!({ "on": self.dock.on, "hide": self.dock.hide_taskbar }))),
+            "dock_set" => {
+                if let Some(on) = ask["on"].as_bool() {
+                    self.dock.on = on;
+                }
+                if let Some(hide) = ask["hide"].as_bool() {
+                    self.dock.hide_taskbar = hide;
+                }
+                self.dock.save();
+                self.dock.apply();
+                return Some(Ok(json!({ "on": self.dock.on, "hide": self.dock.hide_taskbar })));
+            }
+            "dock_colours" => self.colours = ask["colours"].clone(),
+            "convert_choose" => {
+                let file = match ask["index"].as_u64() {
+                    Some(_) => shelved(&self.shelves, self.shelf),
+                    None => rfd::FileDialog::new().set_parent(window).set_title("Choose a file to convert").pick_file(),
+                };
+                return Some(Ok(match file {
+                    Some(file) => {
+                        let found = json!({
+                            "name": file.file_name().map(|n| n.to_string_lossy().into_owned()),
+                            "targets": convert::targets(&file),
+                        });
+                        self.picked = Some(file);
+                        found
+                    }
+                    None => Value::Null,
+                }));
+            }
+            "convert" => {
+                let Some(file) = self.picked.clone() else { return Some(Err("Choose a file first.".into())) };
+                let target = text("target");
+                self.later(id, move || convert::convert(&file, &target).map(|made| json!({ "file": made })));
+            }
+            "update_check" => self.later(id, update::check),
+            "update_install" => {
+                let proxy = self.proxy.clone();
+                std::thread::spawn(move || {
+                    let result = update::install();
+                    let done = result.is_ok();
+                    let _ = proxy.send_event(if done { Message::Updated(id) } else { Message::Reply(id, result) });
+                });
+            }
             "drives" => return Some(Ok(system::drives())),
             "drive" => {
                 let letter = text("letter");
@@ -452,6 +512,9 @@ impl App {
                 "startup": night::starts_with_windows(),
             });
         }
+        if self.ticks % 6 == 2 {
+            self.notices = notices::latest().unwrap_or(Value::Null);
+        }
         if self.ticks % 10 == 0 {
             self.pc.count(5);
         }
@@ -479,6 +542,7 @@ impl App {
             "muted": system::muted(false),
             "micMuted": system::muted(true),
             "caps": system::caps_lock(),
+            "notices": self.notices,
             "inApp": self.front.0,
             "maximised": self.front.1,
             "charging": pc::charging(),
@@ -536,7 +600,52 @@ fn serve(request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
         .expect("the page")
 }
 
+/// What a click in the dock asks for. A page to open, if any.
+fn dock_asked(app: &mut App, window: &Window, ask: &Value) -> Option<String> {
+    let handle = ask["h"].as_i64().unwrap_or(0);
+    let path = ask["path"].as_str().unwrap_or("");
+    match ask["cmd"].as_str()? {
+        "dock_activate" => app.dock.activate(handle),
+        "dock_close" => app.dock.close(handle),
+        "dock_pin" => app.dock.pin(path),
+        // Only programs the dock itself listed or has pinned.
+        "dock_launch" => {
+            let listed = app.dock.view().as_array().is_some_and(|a| a.iter().any(|x| x["path"] == path));
+            if listed || app.dock.pinned(path) {
+                shell(path);
+            }
+        }
+        "dock_start" => dock::windows_key(false),
+        "dock_desktop" => dock::windows_key(true),
+        "dock_page" => return ask["page"].as_str().map(String::from),
+        "dock_size" => {
+            let width = ask["w"].as_f64().unwrap_or(400.0).clamp(100.0, 1800.0);
+            let screen = window.primary_monitor()?;
+            let scale = screen.scale_factor();
+            let bottom = dock::work_area().map_or(screen.size().height as i32, |a| a.3);
+            window.set_inner_size(LogicalSize::new(width, 68.0));
+            window.set_outer_position(PhysicalPosition::new(
+                screen.position().x + ((screen.size().width as f64 - width * scale) / 2.0) as i32,
+                bottom - (68.0 * scale) as i32,
+            ));
+        }
+        _ => {}
+    }
+    None
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().collect();
+    let number = args.get(2).and_then(|n| n.parse().ok()).unwrap_or(0);
+    match args.get(1).map(String::as_str) {
+        Some("--watchdog") => {
+            dock::watch(number);
+            return Ok(());
+        }
+        // Started by an update: wait for the old one to be gone.
+        Some("--after") => dock::watch(number),
+        _ => {}
+    }
     unsafe {
         CreateMutexW(std::ptr::null(), 1, w!("Local\\Nivi.App"));
         if GetLastError() == ERROR_ALREADY_EXISTS {
@@ -585,6 +694,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build(&window)?;
     let sign = WebViewBuilder::new().with_transparent(true).with_html(BANNER).build(&banner)?;
 
+    let bar = island("Nivi dock", (400.0, 68.0)).with_visible(false).build(&events)?;
+    dock::never_focus(bar.hwnd() as HWND);
+    let from_dock = events.create_proxy();
+    let shelf_view = WebViewBuilder::new()
+        .with_transparent(true)
+        .with_html(DOCK_PAGE)
+        .with_ipc_handler(move |request: Request<String>| {
+            let _ = from_dock.send_event(Message::FromDock(request.into_body()));
+        })
+        .build(&bar)?;
     let ticker = events.create_proxy();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_millis(500));
@@ -640,7 +759,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         apps: Vec::new(),
         front: (false, false),
         off: false,
+        dock: dock::Dock::load(),
+        colours: json!({}),
+        notices: Value::Null,
+        picked: None,
     };
+
+    app.dock.apply();
+    let mut dock_shown = false;
 
     events.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
@@ -680,7 +806,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 }
             }
-            Event::UserEvent(Message::Tick) => tell(format!("window.update&&window.update({})", app.tick(&window))),
+            Event::UserEvent(Message::Tick) => {
+                tell(format!("window.update&&window.update({})", app.tick(&window)));
+                // The dock steps aside for games and films.
+                let mut state = 0;
+                let full = unsafe { SHQueryUserNotificationState(&mut state) >= 0 && (2..=4).contains(&state) };
+                // It also ducks under a maximised app until the pointer
+                // reaches the bottom edge.
+                let under = app.front.1 && std::env::var_os("NIVI_DOCK").is_none() && !window.primary_monitor().is_some_and(|screen| {
+                    let edge = dock::work_area().map_or(screen.size().height as i32, |a| a.3);
+                    let reach = if dock_shown { (80.0 * screen.scale_factor()) as i32 } else { 4 };
+                    dock::pointer_y() >= edge - reach
+                });
+                let show = app.dock.on && !full && !under;
+                if show != dock_shown {
+                    dock_shown = show;
+                    bar.set_visible(show);
+                }
+                if app.dock.on {
+                    app.dock.apply();
+                }
+                if show {
+                    let what = json!({ "apps": app.dock.view(), "battery": pc::battery(), "colours": app.colours });
+                    let _ = shelf_view.evaluate_script(&format!("window.dock&&window.dock({what})"));
+                }
+            }
+            Event::UserEvent(Message::FromDock(text)) => {
+                let Ok(ask) = serde_json::from_str::<Value>(&text) else { return };
+                if let Some(page) = dock_asked(&mut app, &bar, &ask) {
+                    app.off = false;
+                    window.set_visible(true);
+                    window.set_focus();
+                    let _ = view.focus();
+                    tell(format!("window.show&&window.show({})", json!(page)));
+                }
+            }
+            Event::UserEvent(Message::Updated(id)) => {
+                reply(id, Ok(Value::Null));
+                app.silence();
+                *flow = ControlFlow::Exit;
+            }
             Event::UserEvent(Message::Hotkey) => {
                 window.set_visible(true);
                 window.set_focus();
@@ -735,6 +900,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => *flow = ControlFlow::Exit,
+            Event::LoopDestroyed => dock::restore_taskbar(),
             _ => {}
         }
     })

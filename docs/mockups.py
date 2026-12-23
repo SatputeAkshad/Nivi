@@ -33,6 +33,10 @@ SHOTS = {
     'shape': ('Look/Shape', {}, True),
     'ink': ('Home/Today', {'theme': 'ink'}, True),
     'vivid': ('Home/Today', {'theme': 'vivid'}, True),
+    'alerts': ('Home/Alerts', {}, True),
+    'files': ('Tools/Files', {}, True),
+    'dockpage': ('Look/Dock', {}, True),
+    'language': ('Home/Today', {'language': 'hi'}, True),
 }
 
 MOCK = r'''<script>
@@ -40,6 +44,7 @@ localStorage.clear();
 localStorage.setItem('prefs', JSON.stringify(Object.assign({follow:false, shrink:'off'}, LOOK)));
 localStorage.setItem('city', JSON.stringify({name:'Pune', lat:18.52, lon:73.86}));
 const replies = {
+  dock_get: {on:true, hide:true},
   search: {apps:[{name:'Calculator',at:0},{name:'Notepad',at:1},{name:'Paint',at:2},{name:'Photos',at:3}], files:[{name:'holiday-plan.pdf',at:4}]},
   switches: {radios:[{name:'Wi-Fi',on:true},{name:'Bluetooth',on:false}], brightness:70},
   tasks: [['browser',6.2,1480],['music',2.1,420],['editor',1.4,610],['chat',0.6,380],['terminal',0.2,120],['photos',0,90]].map(([name,cpu,memory])=>({name,cpu,memory,kept:false}))
@@ -49,7 +54,8 @@ window.ipc = {postMessage(text){const m=JSON.parse(text); if(m.id) setTimeout(()
 
 DRIVE = r'''<script>
 addEventListener('load', () => {
-  const sample = {music:{title:'Evening Drive', artist:'The Sample Band', playing:true, position:74, length:212, art:''},
+  const sample = {notices:[{id:2,app:'Calendar',title:'Team call',body:'Starts in 10 minutes',at:Date.now()-120000},{id:1,app:'Mail',title:'Sample sender',body:'Your order has shipped',at:Date.now()-7200000}],
+    music:{title:'Evening Drive', artist:'The Sample Band', playing:true, position:74, length:212, art:''},
     volume:55, clips:[{id:1,pinned:true,text:'Meet at 6 by the library'},{id:2,pinned:false,text:'https://example.com/recipe'},{id:3,pinned:false,text:'Buy milk and bread'}],
     cpu:18, memory:47, disk:58, free:212, battery:86, network:'Home Wi-Fi', screen:{}, today:dayKey(), sound:null, lamp:0, full:false, shelf:0, files:[], beam:null,
     agents:{sessions:[],asks:[],alerts:0}, connected:false, keys:[], startup:true, muted:false, micMuted:false, caps:false, charging:false};
@@ -62,6 +68,22 @@ addEventListener('load', () => {
 body{background:radial-gradient(at 18% 20%,#7c5cff 0,transparent 55%),radial-gradient(at 85% 75%,#ff7a8a 0,transparent 55%),#1b1533;padding-top:14px}
 *{transition:none!important;animation:none!important}
 </style>'''
+
+
+DOCK = r"""<script>
+const art = (colour, letter) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="8" fill="${colour}"/><text x="16" y="22" font-family="Segoe UI" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">${letter}</text></svg>`);
+dock({battery: 86, colours: {}, apps: [['Files','#f5a623'],['Browser','#2f80ed'],['Editor','#7c5cff'],['Music','#1db954'],['Chat','#ff5c7a']].map(([name, colour], i) =>
+  ({name, path: name, icon: art(colour, name[0]), pinned: i < 2, active: i === 1, windows: i ? [{h: i, title: name}] : []}))});
+</script>
+<style>body{background:radial-gradient(at 18% 20%,#7c5cff 0,transparent 55%),radial-gradient(at 85% 75%,#ff7a8a 0,transparent 55%),#1b1533;align-items:center}#dock{margin:0}</style>"""
+
+
+def shoot(profile, name, size, address):
+    picture = os.path.join(OUT, name + '.png')
+    subprocess.run([EDGE[0], '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+                    f'--user-data-dir={profile}', f'--window-size={size}', '--force-device-scale-factor=1.5',
+                    '--virtual-time-budget=6000', f'--screenshot={picture}', address], capture_output=True, timeout=90)
+    print(name, os.path.getsize(picture) if os.path.exists(picture) else 'MISSING')
 
 
 class Pages(http.server.SimpleHTTPRequestHandler):
@@ -93,12 +115,13 @@ def main():
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
         for name, (_, _, opened) in SHOTS.items():
             size = '800,440' if opened else '800,90'
-            picture = os.path.join(OUT, name + '.png')
-            subprocess.run([EDGE[0], '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
-                            f'--user-data-dir={profile}', f'--window-size={size}', '--force-device-scale-factor=1.5',
-                            '--virtual-time-budget=6000', f'--screenshot={picture}',
-                            f'http://127.0.0.1:{server.server_port}/?{name}'], capture_output=True, timeout=90)
-            print(name, os.path.getsize(picture) if os.path.exists(picture) else 'MISSING')
+            shoot(profile, name, size, f'http://127.0.0.1:{server.server_port}/?{name}')
+        with open(os.path.join(UI, 'dock.html'), encoding='utf-8') as f:
+            html = f.read().replace('</body>', DOCK + '</body>')
+        page = os.path.join(profile, 'dock.html')
+        with open(page, 'w', encoding='utf-8') as f:
+            f.write(html)
+        shoot(profile, 'dock', '600,100', 'file:///' + page.replace(os.sep, '/'))
     server.shutdown()
 
 

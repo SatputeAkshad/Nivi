@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nivi dock</title>
+<style>
+:root{--paper:#f4efe8;--ink:#231f2b;--accent:#2b2440}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:transparent;overflow:hidden;height:100%;user-select:none;font:12px "Segoe UI Variable Text","Segoe UI",sans-serif}
+body{display:flex;align-items:flex-end;justify-content:center}
+#dock{display:flex;align-items:center;gap:4px;height:52px;padding:0 8px;margin-bottom:6px;border-radius:20px;background:var(--paper);color:var(--ink);white-space:nowrap}
+button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;height:42px;min-width:42px;border-radius:12px;position:relative;transition:transform .15s,background .15s}
+button:hover{background:rgba(128,128,128,.18);transform:translateY(-2px)}
+button img{width:28px;height:28px;vertical-align:middle}
+button.open::after{content:"";position:absolute;left:50%;bottom:2px;width:5px;height:4px;margin-left:-2.5px;border-radius:2px;background:currentColor;opacity:.45}
+button.active::after{width:18px;margin-left:-9px;opacity:1;background:var(--accent)}
+button.text{padding:0 10px;font-weight:600}
+.ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-size:17px;font-style:normal}
+.rule{width:1px;height:28px;background:currentColor;opacity:.15;margin:0 3px}
+#clock{padding:0 6px;text-align:right;line-height:1.25;font-weight:600}
+</style>
+</head>
+<body>
+<div id="dock"></div>
+<script>
+const send=(cmd,more={})=>window.ipc?.postMessage(JSON.stringify({cmd,...more}));
+const el=(tag,attrs={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k.startsWith('on'))n[k]=v;else if(k==='class')n.className=v;else n.setAttribute(k,v)}n.append(...kids);return n};
+let apps=[],battery=null,menu=null,was='',wide=0;
+const icon=(glyph,title,onclick)=>el('button',{title,'aria-label':title,onclick},el('i',{class:'ic'},glyph));
+const word=(text,onclick)=>el('button',{class:'text',onclick},text);
+function draw(){
+  const box=document.getElementById('dock');
+  const app=menu&&apps.find(a=>a.path===menu);
+  if(app){
+    box.replaceChildren(el('b',{style:'padding:0 8px'},app.name),
+      word(app.pinned?'Unpin':'Pin',()=>{send('dock_pin',{path:app.path});menu=null;draw()}),
+      word('New window',()=>{send('dock_launch',{path:app.path});menu=null;draw()}),
+      ...(app.windows.length?[word(app.windows.length>1?'Close all':'Close',()=>{app.windows.forEach(w=>send('dock_close',{h:w.h}));menu=null;draw()})]:[]),
+      word('Back',()=>{menu=null;draw()}));
+  }else{
+    menu=null;
+    const now=new Date();
+    box.replaceChildren(
+      icon('\uE71D','Start',()=>send('dock_start')),
+      el('span',{class:'rule'}),
+      ...apps.map(a=>el('button',{class:(a.windows.length?'open':'')+(a.active?' active':''),title:a.windows.map(w=>w.title).join('\n')||a.name,'aria-label':a.name,
+        // More than one window: each click goes to the next.
+        onclick:()=>{if(!a.windows.length)return send('dock_launch',{path:a.path});const w=a.windows.length>1&&a.active?a.windows[a.windows.length-1]:a.windows[0];send('dock_activate',{h:w.h})},
+        oncontextmenu:e=>{e.preventDefault();menu=a.path;draw()}},a.icon?el('img',{src:a.icon,alt:''}):a.name.slice(0,2))),
+      el('span',{class:'rule'}),
+      icon('\uE7F4','Show desktop',()=>send('dock_desktop')),
+      icon('\uE767','Sound and quick switches',()=>send('dock_page',{page:'PC/Quick'})),
+      icon('\uE713','Dock settings',()=>send('dock_page',{page:'Look/Dock'})),
+      el('span',{id:'clock'},now.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}),el('br'),(battery!=null?battery+'% · ':'')+now.toLocaleDateString('en',{day:'numeric',month:'short'})));
+  }
+  const w=Math.ceil(box.getBoundingClientRect().width)+12;
+  if(w!==wide){wide=w;send('dock_size',{w})}
+}
+window.dock=state=>{
+  apps=state.apps;battery=state.battery;
+  const root=document.documentElement.style;
+  for(const[k,v]of Object.entries(state.colours||{}))if(v)root.setProperty(k,v);
+  const now=JSON.stringify(state)+new Date().getMinutes();
+  if(now!==was){was=now;draw()}
+};
+</script>
+</body>
+</html>

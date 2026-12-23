@@ -15,7 +15,7 @@ let pc={music:null,clips:[],files:[],agents:{sessions:[],asks:[],alerts:0},keys:
 // The look's own defaults are in look.js, which joins them on at the start.
 const prefs=Object.assign({stay:false,fahrenheit:false,lyrics:true,model:'',slots:['weather','focus','clip','pc']},load('prefs',{}));
 const setPref=(k,v)=>{prefs[k]=v;save('prefs',prefs);applyPrefs();draw()};
-function applyPrefs(){document.documentElement.dataset.theme=prefs.theme;document.documentElement.dataset.style=prefs.style;paint();send('stay',{on:prefs.stay});sized=''}
+function applyPrefs(){useLanguage(prefs.language);const look=getComputedStyle(document.documentElement);setTimeout(()=>send('dock_colours',{colours:{'--paper':look.getPropertyValue('--paper').trim(),'--ink':look.getPropertyValue('--ink').trim(),'--accent':look.getPropertyValue('--night').trim()}}),50);document.documentElement.dataset.theme=prefs.theme;document.documentElement.dataset.style=prefs.style;paint();send('stay',{on:prefs.stay});sized=''}
 
 // ---- small pieces
 const pad=n=>String(n).padStart(2,'0');

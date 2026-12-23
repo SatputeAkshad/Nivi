@@ -5,7 +5,7 @@ const readable=hex=>{const[r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));
 const DEFAULTS={theme:'paper',zoom:1,style:'island',corners:'round',font:'default',tiles:'colour',bg:'',accent:'',moon:'',edgeColor:'',edgeStyle:'breathe',glass:100,edge:true,pet:true,eyes:'sleepy',follow:true,
   closedW:250,closedH:40,openW:740,openH:400,radiusClosed:20,radiusOpen:30,gap:6,side:'center',closedGlass:100,clockSize:100,
   openOn:'hover',hoverDelay:0,closeDelay:450,popupTime:6,idle:'clock',date:'off',title:false,closedLyrics:true,message:'',greeting:'',wallDim:45,
-  shrink:'apps',mark:'logo',popVolume:true,popMute:true,popCaps:true,popPower:true,offRooms:[],offPages:[],order:[]};
+  shrink:'apps',mark:'logo',language:'en',popNotices:true,checkUpdates:true,autoInstall:false,popVolume:true,popMute:true,popCaps:true,popPower:true,offRooms:[],offPages:[],order:[]};
 function paint(){
   const root=document.documentElement,set=(k,v)=>v?root.style.setProperty(k,v):root.style.removeProperty(k);
   Object.assign(root.dataset,{corners:prefs.corners,font:prefs.font,tiles:prefs.tiles,edge:prefs.edgeStyle,eyes:prefs.eyes,idle:prefs.idle,mark:prefs.mark});
@@ -55,7 +55,7 @@ function choosePicture(){
   },oncancel:()=>pinned=false});
   input.click();
 }
-const KEPT=['prefs','wall','book','todos','links','events','publiccals','waterset','city','zones','limit','prayer'];
+const KEPT=['cleared','prefs','wall','book','todos','links','events','publiccals','waterset','city','zones','limit','prayer'];
 async function exportAll(){
   const data={};for(const k of KEPT)if(localStorage.getItem(k)!=null)data[k]=localStorage.getItem(k);
   const bytes=new TextEncoder().encode(JSON.stringify(data));let s='';for(const b of bytes)s+=String.fromCharCode(b);
@@ -109,6 +109,7 @@ addPage('Look','Shape',{draw(){
 addPage('Look','Behaviour',{draw(){
   return grid('1fr 1fr',null,
     tile('Opening and the closed island','col',
+      option('Language',select('Language',LANGUAGES,prefs.language,v=>setPref('language',v))),
       option('Opens on',pick('openOn',[['hover','Hover'],['click','Click'],['shortcut','Keys only']])),
       slide('Open wait','hoverDelay',0,1000,50,' ms'),slide('Close wait','closeDelay',100,1500,50,' ms'),
       option('In apps',pick('shrink',[['apps','Thin line'],['max','If maximised'],['off','Stay']])),

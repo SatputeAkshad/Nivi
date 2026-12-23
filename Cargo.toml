@@ -1,6 +1,6 @@
 [package]
 name = "nivi"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 
 [dependencies]
@@ -14,6 +14,9 @@ tiny_http = "0.12"
 ureq = "2"
 drag = "2"
 tray-icon = "0.21"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rfd = "0.15"
+sha2 = "0.10"
 
 [dependencies.windows]
 version = "0.61"
@@ -21,6 +24,11 @@ features = [
     "Foundation",
     "Foundation_Collections",
     "Devices_Radios",
+    "Data_Pdf",
+    "Media_MediaProperties",
+    "Media_Transcoding",
+    "Storage",
+    "Storage_Search",
     "Media_Control",
     "Media_Ocr",
     "Globalization",
@@ -37,6 +45,7 @@ version = "0.59"
 features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
+    "Win32_Graphics_Dwm",
     "Win32_Media_Audio",
     "Win32_Security",
     "Win32_Security_Cryptography",
