@@ -2,8 +2,8 @@
 
 // Black or white, whichever reads better on a colour.
 const readable=hex=>{const[r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return r*.299+g*.587+b*.114>140?'#231f2b':'#f6f3fb'};
-const DEFAULTS={theme:'paper',zoom:1,style:'island',corners:'round',font:'default',tiles:'colour',bg:'',accent:'',moon:'',edgeColor:'',edgeStyle:'breathe',glass:100,edge:true,pet:true,eyes:'sleepy',follow:true,
-  closedW:250,closedH:40,openW:740,openH:400,radiusClosed:20,radiusOpen:30,gap:6,side:'center',closedGlass:100,clockSize:100,
+const DEFAULTS={theme:'ios',zoom:1,style:'island',corners:'round',font:'default',tiles:'colour',bg:'',accent:'',moon:'',edgeColor:'',edgeStyle:'breathe',glass:100,edge:false,pet:true,eyes:'sleepy',follow:true,
+  closedW:230,closedH:37,openW:740,openH:400,radiusClosed:22,radiusOpen:42,gap:8,side:'center',closedGlass:100,clockSize:100,
   openOn:'hover',hoverDelay:0,closeDelay:450,popupTime:6,idle:'clock',date:'off',title:false,closedLyrics:true,message:'',greeting:'',wallDim:45,
   shrink:'apps',mark:'logo',language:'en',popNotices:true,checkUpdates:true,autoInstall:false,popVolume:true,popMute:true,popCaps:true,popPower:true,offRooms:[],offPages:[],order:[]};
 function paint(){
@@ -36,7 +36,7 @@ const swatches=(key,colours,first)=>el('div',{class:'row'},
   el('input',{type:'color',class:'picker',title:'Pick any colour','aria-label':'Pick any colour',value:prefs[key]||'#888888',onclick:()=>pinned=true,onchange:e=>{pinned=false;setPref(key,e.target.value)},onblur:()=>pinned=false}));
 const option=(label,content)=>el('div',{class:'option'},el('b',{},label),content);
 const pick=(key,options)=>el('div',{class:'row'},options.map(([v,n])=>pill(n,prefs[key]===v,()=>setPref(key,v))));
-const onOff=key=>el('div',{class:'row'},pill(prefs[key]?'On':'Off',!!prefs[key],()=>setPref(key,!prefs[key])));
+const onOff=key=>el('div',{class:'row'},pill(prefs[key]?'On':'Off',!!prefs[key],()=>setPref(key,!prefs[key]),{class:'pill switch'+(prefs[key]?' on':''),'aria-pressed':String(!!prefs[key])}));
 // A slider that changes the look as it is dragged, without redrawing itself away.
 const slide=(label,key,min,max,step,unit='')=>{const shown=el('small',{},prefs[key]+unit);return el('div',{class:'option wide'},el('b',{},label),el('input',{type:'range',min,max,step,value:prefs[key],'aria-label':label,oninput:e=>{prefs[key]=+e.target.value;shown.textContent=prefs[key]+unit;save('prefs',prefs);paint();sized=''}}),shown)};
 const words=(label,key,placeholder)=>option(label,field(placeholder,{value:prefs[key],maxlength:60,oninput:e=>{prefs[key]=e.target.value;save('prefs',prefs)}}));
@@ -73,7 +73,7 @@ function restoreAll(){
 addPage('Look','Colours',{draw(){
   return grid('1.15fr 1fr',null,
     tile('Theme and colours','col',
-      pick('theme',[['paper','Paper'],['ink','Ink'],['black','Pure black'],['ember','Ember'],['meadow','Meadow'],['ocean','Ocean'],['sakura','Sakura'],['silver','Silver'],['vivid','Vivid'],['glass','Glass']]),
+      pick('theme',[['ios','iOS'],['paper','Paper'],['ink','Ink'],['black','Pure black'],['ember','Ember'],['meadow','Meadow'],['ocean','Ocean'],['sakura','Sakura'],['silver','Silver'],['vivid','Vivid'],['glass','Glass']]),
       option('Background',swatches('bg',['#ffffff','#000000','#1a1b3a','#10241f','#fde8d7'],'Theme')),
       option('Buttons',swatches('accent',['#e8692c','#d6336c','#7048e8','#1c7ed6','#2b8a3e'],'Theme')),
       option('Tiles',pick('tiles',[['colour','Colourful'],['plain','Plain'],['outline','Outlined']])),
@@ -103,7 +103,7 @@ addPage('Look','Shape',{draw(){
       slide('Corners','radiusOpen',0,40,1),
       option('Presets',pick('corners',[['round','Round'],['soft','Soft'],['sharp','Sharp']])),
       slide('Solid','glass',50,100,5,'%'),
-      option('All sizes',pick('zoom',[[.85,'S'],[1,'M'],[1.15,'L'],[1.3,'XL']])),
+      option('All sizes',pick('zoom',[[.9,'S'],[1,'M'],[1.15,'L'],[1.3,'XL']])),
       el('div',{},pill('Reset the look',false,()=>{Object.assign(prefs,structuredClone(DEFAULTS));localStorage.removeItem('wall');save('prefs',prefs);applyPrefs();draw()}))));
 }});
 addPage('Look','Behaviour',{draw(){

@@ -38,6 +38,7 @@ const select=(label,options,value,then)=>{const s=el('select',{class:'field','ar
 
 // ---- pages
 const rooms={};
+const ICONS={Home:'\uE80F',Music:'\uE8D6',Stash:'\uE8B7',Time:'\uE823',AI:'\uE945',PC:'\uE7F8',Tools:'\uE90F'};
 function addPage(room,name,page){(rooms[room]??={})[name]=page}
 let room='Home',page='Today',drawn='',held=false;
 const here=()=>rooms[room][page];
@@ -53,7 +54,7 @@ function draw(){
   document.querySelectorAll('#main .tile, #main pre').forEach((t,i)=>t.scrollTop=tops[i]||0);
   const pages=shownPages(room);
   $('#subs').replaceChildren(...(pages.length>1?pages.map(n=>el('button',{class:n===page?'on':'',onclick:()=>go(room,n)},n)):[]));
-  $('#nav').replaceChildren(...ordered().filter(n=>n!=='Look'&&!prefs.offRooms.includes(n)&&shownPages(n).length).map(n=>el('button',{class:n===room?'on':'',onclick:()=>go(n)},n)));
+  $('#nav').replaceChildren(...ordered().filter(n=>n!=='Look'&&!prefs.offRooms.includes(n)&&shownPages(n).length).map(n=>el('button',{class:n===room?'on':'',onclick:()=>go(n)},el('i',{class:'ic ni','aria-hidden':'true'},ICONS[n]||''),n)));
   here().tick?.();
   closed();
 }
@@ -93,6 +94,8 @@ function closed(){
   else if(pc.agents.sessions.some(s=>s.state==='working')){text=pc.agents.sessions.find(s=>s.state==='working').doing;live=true}
   if(timer.ends){side=mmss(timeLeft());live=true}else if(playing||pc.sound)side='eq';
   $('#line').textContent=text;
+  const mark=$('#closed .moon'),cover=playing&&pc.music.art?`url("${pc.music.art}")`:'';
+  if(mark.dataset.cover!==cover){mark.dataset.cover=cover;mark.style.backgroundImage=cover;mark.classList.toggle('cover',!!cover)}
   const e=$('#live');if(e.dataset.is!==side){e.dataset.is=side;e.replaceChildren(...(side==='eq'?[0,1,2,3].map(()=>el('i')):[side]))}
   const island=$('#island');
   // A thin line while you work in an app; a message still comes through.
@@ -106,14 +109,20 @@ function closed(){
 
 // ---- opening, closing and the window's size
 const island=()=>$('#island');
-let shut,shrink,pinned=false,sized='';
+let shut,shrinking,pinned=false,sized='',boxed=[0,0];
 const isOpen=()=>island().classList.contains('open');
 function size(w,h,flush){
   const top=!flush&&prefs.style==='island'?prefs.gap:0,key=[w,h,top,prefs.zoom,prefs.side].join();
-  if(key!==sized){sized=key;send('size',{w,h,top,zoom:+prefs.zoom,side:prefs.side})}
+  if(key===sized)return;
+  sized=key;clearTimeout(shrinking);
+  const tell=()=>send('size',{w,h,top,zoom:+prefs.zoom,side:prefs.side});
+  // A window that is getting smaller waits for the island to finish shrinking,
+  // or it would cut the movement off.
+  if(w<=boxed[0]&&h<=boxed[1]&&(w<boxed[0]||h<boxed[1]))shrinking=setTimeout(tell,620);else tell();
+  boxed=[w,h];
 }
 function resize(){
-  if(isOpen()||shrink)return;
+  if(isOpen())return;
   const wide=island().classList.contains('live'),line=prefs.style==='line'&&!wide;
   if(island().classList.contains('slim')){island().style.width='';size(150,6,true);return}
   const long=Math.max(360,prefs.closedW);
@@ -121,18 +130,18 @@ function resize(){
   size(line?150:wide?long:prefs.closedW,line?7:prefs.closedH);
 }
 function openUp(){
-  clearTimeout(shut);clearTimeout(shrink);shrink=0;
+  clearTimeout(shut);
   if(isOpen())return;
-  island().style.width='';size(prefs.openW,prefs.openH);
+  island().style.width='';size(prefs.openW+16,prefs.openH+10);
   setTimeout(()=>{island().classList.add('open');here().enter?.();draw()},40);
 }
 function close(force){
   if(!force&&(pinned||typing()||held||pc.agents.asks.length))return;
   island().classList.remove('open');
-  shrink=setTimeout(()=>{shrink=0;closed()},460);
+  closed();
 }
 // Open, the window follows the size sliders.
-const fit=()=>{if(isOpen())size(prefs.openW,prefs.openH)};
+const fit=()=>{if(isOpen())size(prefs.openW+16,prefs.openH+10)};
 // Asked for from the tray icon.
 window.show=name=>{const[r,p]=name.split('/');if(!rooms[r]?.[p])return;openUp();setTimeout(()=>go(r,p),90)};
 window.hotkey=()=>{if(isOpen()){pinned=false;document.activeElement?.blur();close(true)}else{openUp();setTimeout(()=>{if(room==='AI'&&page==='Ask')$('#main input')?.focus()},200)}};
@@ -185,5 +194,15 @@ function start(){
   addEventListener('keydown',e=>{if(e.key==='Escape'){document.activeElement?.blur();pinned=false;close(true)}});
   addEventListener('blur',()=>{held=false;document.activeElement?.blur();if(!box.matches(':hover'))close()});
   for(const[k,v]of Object.entries(DEFAULTS))if(prefs[k]===undefined)prefs[k]=structuredClone(v);
+  if(!load('crisp',false)){
+    if(prefs.zoom<1)prefs.zoom=1;
+    prefs.glass=prefs.closedGlass=100;
+    save('prefs',prefs);save('crisp',true);
+  }
+  if(!load('ios',false)){
+    Object.assign(prefs,{theme:'ios',bg:'',accent:'',edgeColor:'',tiles:'colour',corners:'round',style:'island',edge:false,
+      closedW:230,closedH:37,radiusClosed:22,radiusOpen:42,gap:8});
+    save('prefs',prefs);save('ios',true);
+  }
   applyPrefs();draw();setInterval(beat,500);
 }

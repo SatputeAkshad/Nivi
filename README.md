@@ -5,7 +5,7 @@
 ![Rust](https://img.shields.io/badge/Rust-2021-b7410e)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 ![WebView2](https://img.shields.io/badge/UI-WebView2-7c5cff)
-![Version](https://img.shields.io/badge/version-0.6.0-ff7a8a)
+![Version](https://img.shields.io/badge/version-0.7.0-ff7a8a)
 
 <img src="docs/pictures/home.png" alt="Nivi open on its home page" width="900">
 
@@ -57,7 +57,7 @@ through WebView2.
   - Document conversion with Microsoft Office; PDF pages to pictures
   - Website and sales numbers from Plausible, Stripe and Gumroad
 - Customization
-  - Ten themes, your own colours and wallpaper, fonts and tile styles
+  - An iOS-style look by default and ten other themes, your own colours and wallpaper, fonts and tile styles
   - Island, notch or line; position, size, corners and opacity
   - Turn sections and pages on or off and reorder them
   - Settings backup and restore
@@ -78,12 +78,18 @@ through WebView2.
 | **Search** <br> <img src="docs/pictures/search.png" alt="Search page" width="420"> | **Clipboard** <br> <img src="docs/pictures/clipboard.png" alt="Clipboard page" width="420"> |
 | **Calendar** <br> <img src="docs/pictures/calendar.png" alt="Calendar page" width="420"> | **Quick switches** <br> <img src="docs/pictures/quick.png" alt="Quick switches page" width="420"> |
 | **Task manager** <br> <img src="docs/pictures/tasks.png" alt="Task manager page" width="420"> | **Colours** <br> <img src="docs/pictures/look.png" alt="Colours page" width="420"> |
-| **Shape and size** <br> <img src="docs/pictures/shape.png" alt="Shape page" width="420"> | **Ink theme** <br> <img src="docs/pictures/ink.png" alt="Ink theme" width="420"> |
+| **Shape and size** <br> <img src="docs/pictures/shape.png" alt="Shape page" width="420"> | **Paper theme** <br> <img src="docs/pictures/paper.png" alt="Paper theme" width="420"> |
 | **Vivid theme** <br> <img src="docs/pictures/vivid.png" alt="Vivid theme" width="420"> | **Notifications** <br> <img src="docs/pictures/alerts.png" alt="Notifications page" width="420"> |
 | **File conversion** <br> <img src="docs/pictures/files.png" alt="File conversion page" width="420"> | **Dock settings** <br> <img src="docs/pictures/dockpage.png" alt="Dock settings page" width="420"> |
 | **Hindi** <br> <img src="docs/pictures/language.png" alt="Nivi in Hindi" width="420"> | |
 
 *The pictures are mockups: the app's own pages filled with made-up content.*
+
+## Download
+
+Get `Nivi.exe` from the [latest release](https://github.com/SatputeAkshad/Nivi/releases/latest)
+and run it. It is not code-signed, so Windows may warn you first: choose
+*More info*, then *Run anyway*.
 
 ## Build and run
 

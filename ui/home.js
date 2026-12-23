@@ -93,7 +93,7 @@ function player(){
   const key=(glyph,name,action,cls)=>el('button',{class:'round ic '+(cls||''),'aria-label':name,onclick:()=>send('music',{action})},glyph);
   const bar=el('div',{class:'bar',id:'progress',onclick:e=>{if(m?.length){const r=e.currentTarget.getBoundingClientRect();send('music',{action:'seek',to:Math.round(m.length*(e.clientX-r.left)/r.width)})}}},el('i'));
   return tile('Now playing','night spread',
-    el('div',{class:'line'},m?.art?el('img',{class:'art',src:m.art,alt:'',onload:e=>tint(e.target)}):el('div',{class:'art'}),el('div',{class:'grow'},el('div',{class:'mid cut'},m?m.title:'Nothing playing'),el('div',{class:'soft cut'},m?m.artist:'Start a song anywhere'))),
+    el('div',{class:'line'},m?.art?el('img',{class:'art',src:m.art,alt:'',onload:e=>tint(e.target)}):el('div',{class:'art'}),el('div',{class:'grow'},el('div',{class:'mid cut'},m?m.title:'Nothing playing'),el('div',{class:'soft cut'},m?m.artist:'Start a song anywhere')),m?el('span',{class:'wave'+(m.playing?' on':''),'aria-hidden':'true'},...[1,2,3,4,5].map(()=>el('i'))):null),
     bar,el('div',{class:'between soft'},el('span',{id:'at'},'0:00'),el('span',{},m?.length?mmss(m.length):'')),
     el('div',{class:'row'},key('\uE892','Previous','previous'),key(m?.playing?'\uE769':'\uE768','Play or pause','toggle','main'),key('\uE893','Next','next')));
 }

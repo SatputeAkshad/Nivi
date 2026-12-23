@@ -31,7 +31,7 @@ SHOTS = {
     'tasks': ('PC/Tasks', {}, True),
     'look': ('Look/Colours', {}, True),
     'shape': ('Look/Shape', {}, True),
-    'ink': ('Home/Today', {'theme': 'ink'}, True),
+    'paper': ('Home/Today', {'theme': 'paper'}, True),
     'vivid': ('Home/Today', {'theme': 'vivid'}, True),
     'alerts': ('Home/Alerts', {}, True),
     'files': ('Tools/Files', {}, True),
@@ -41,6 +41,7 @@ SHOTS = {
 
 MOCK = r'''<script>
 localStorage.clear();
+localStorage.setItem('crisp', 'true'); localStorage.setItem('ios', 'true');
 localStorage.setItem('prefs', JSON.stringify(Object.assign({follow:false, shrink:'off'}, LOOK)));
 localStorage.setItem('city', JSON.stringify({name:'Pune', lat:18.52, lon:73.86}));
 const replies = {
@@ -55,7 +56,7 @@ window.ipc = {postMessage(text){const m=JSON.parse(text); if(m.id) setTimeout(()
 DRIVE = r'''<script>
 addEventListener('load', () => {
   const sample = {notices:[{id:2,app:'Calendar',title:'Team call',body:'Starts in 10 minutes',at:Date.now()-120000},{id:1,app:'Mail',title:'Sample sender',body:'Your order has shipped',at:Date.now()-7200000}],
-    music:{title:'Evening Drive', artist:'The Sample Band', playing:true, position:74, length:212, art:''},
+    music:{title:'Evening Drive', artist:'The Sample Band', playing:true, position:74, length:212, art:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ff375f'/%3E%3Cstop offset='1' stop-color='%23ffd60a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' fill='url(%23g)'/%3E%3C/svg%3E"},
     volume:55, clips:[{id:1,pinned:true,text:'Meet at 6 by the library'},{id:2,pinned:false,text:'https://example.com/recipe'},{id:3,pinned:false,text:'Buy milk and bread'}],
     cpu:18, memory:47, disk:58, free:212, battery:86, network:'Home Wi-Fi', screen:{}, today:dayKey(), sound:null, lamp:0, full:false, shelf:0, files:[], beam:null,
     agents:{sessions:[],asks:[],alerts:0}, connected:false, keys:[], startup:true, muted:false, micMuted:false, caps:false, charging:false};
@@ -72,7 +73,7 @@ body{background:radial-gradient(at 18% 20%,#7c5cff 0,transparent 55%),radial-gra
 
 DOCK = r"""<script>
 const art = (colour, letter) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" rx="8" fill="${colour}"/><text x="16" y="22" font-family="Segoe UI" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">${letter}</text></svg>`);
-dock({battery: 86, colours: {}, apps: [['Files','#f5a623'],['Browser','#2f80ed'],['Editor','#7c5cff'],['Music','#1db954'],['Chat','#ff5c7a']].map(([name, colour], i) =>
+dock({battery: 86, colours: {'--paper':'#000', '--ink':'#fff', '--accent':'#0a84ff'}, apps: [['Files','#f5a623'],['Browser','#2f80ed'],['Editor','#7c5cff'],['Music','#1db954'],['Chat','#ff5c7a']].map(([name, colour], i) =>
   ({name, path: name, icon: art(colour, name[0]), pinned: i < 2, active: i === 1, windows: i ? [{h: i, title: name}] : []}))});
 </script>
 <style>body{background:radial-gradient(at 18% 20%,#7c5cff 0,transparent 55%),radial-gradient(at 85% 75%,#ff7a8a 0,transparent 55%),#1b1533;align-items:center}#dock{margin:0}</style>"""
