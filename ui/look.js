@@ -2,21 +2,16 @@
 
 // Black or white, whichever reads better on a colour.
 const readable=hex=>{const[r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return r*.299+g*.587+b*.114>140?'#231f2b':'#f6f3fb'};
-const DEFAULTS={theme:'ios',zoom:1,style:'island',corners:'round',font:'default',tiles:'colour',bg:'',accent:'',moon:'',edgeColor:'',edgeStyle:'breathe',glass:100,edge:false,pet:true,eyes:'sleepy',follow:true,
-  closedW:230,closedH:37,openW:740,openH:400,radiusClosed:22,radiusOpen:42,gap:8,side:'center',closedGlass:100,clockSize:100,
+const DEFAULTS={live:true,tint:10,frost:6,zoom:1,style:'island',corners:'round',font:'default',accent:'',moon:'',edgeColor:'',edgeStyle:'breathe',edge:false,pet:true,eyes:'sleepy',follow:true,
+  closedW:230,closedH:37,openW:740,openH:400,radiusClosed:22,radiusOpen:42,gap:8,side:'center',clockSize:100,
   openOn:'hover',hoverDelay:0,closeDelay:450,popupTime:6,idle:'clock',date:'off',title:false,closedLyrics:true,message:'',greeting:'',wallDim:45,
   shrink:'apps',mark:'logo',language:'en',popNotices:true,checkUpdates:true,autoInstall:false,popVolume:true,popMute:true,popCaps:true,popPower:true,offRooms:[],offPages:[],order:[]};
 function paint(){
   const root=document.documentElement,set=(k,v)=>v?root.style.setProperty(k,v):root.style.removeProperty(k);
-  Object.assign(root.dataset,{corners:prefs.corners,font:prefs.font,tiles:prefs.tiles,edge:prefs.edgeStyle,eyes:prefs.eyes,idle:prefs.idle,mark:prefs.mark});
-  const bg=prefs.bg,ink=bg&&readable(bg);
-  set('--paper',bg);set('--ink',ink);
-  set('--card',bg&&`color-mix(in srgb, ${bg} 82%, ${ink==='#231f2b'?'#fff':'#8d86a8'})`);
-  set('--soft',bg&&`color-mix(in srgb, ${ink} 62%, ${bg})`);
-  set('--wash',bg&&`color-mix(in srgb, ${ink} 9%, transparent)`);
+  Object.assign(root.dataset,{corners:prefs.corners,font:prefs.font,edge:prefs.edgeStyle,eyes:prefs.eyes,idle:prefs.idle,mark:prefs.mark});
   set('--night',prefs.accent);set('--on-night',prefs.accent&&readable(prefs.accent));
   set('--moon',prefs.moon);
-  set('--glass',prefs.glass+'%');set('--closed-glass',prefs.closedGlass+'%');
+  set('--tint',prefs.tint/100);paintGlass();
   set('--glow',prefs.edgeColor);
   set('--closed-w',prefs.closedW+'px');set('--closed-h',prefs.closedH+'px');
   set('--open-w',prefs.openW+'px');set('--open-h',prefs.openH+'px');
@@ -72,11 +67,11 @@ function restoreAll(){
 
 addPage('Look','Colours',{draw(){
   return grid('1.15fr 1fr',null,
-    tile('Theme and colours','col',
-      pick('theme',[['ios','iOS'],['paper','Paper'],['ink','Ink'],['black','Pure black'],['ember','Ember'],['meadow','Meadow'],['ocean','Ocean'],['sakura','Sakura'],['silver','Silver'],['vivid','Vivid'],['glass','Glass']]),
-      option('Background',swatches('bg',['#ffffff','#000000','#1a1b3a','#10241f','#fde8d7'],'Theme')),
+    tile('Glass and colours','col',
+      option('Live glass',onOff('live')),
+      hint('Blurs what is behind Nivi. While it is on, screenshots and screen sharing leave Nivi out.'),
+      slide('Tint','tint',0,80,2,'%'),slide('Frost','frost',0,30,1,' px'),
       option('Buttons',swatches('accent',['#e8692c','#d6336c','#7048e8','#1c7ed6','#2b8a3e'],'Theme')),
-      option('Tiles',pick('tiles',[['colour','Colourful'],['plain','Plain'],['outline','Outlined']])),
       option('Font',pick('font',[['default','Clean'],['serif','Serif'],['mono','Code'],['hand','Hand']])),
       option('Wallpaper',el('div',{class:'row'},pill('Choose picture',false,choosePicture),load('wall','')?pill('Remove',false,()=>{localStorage.removeItem('wall');paint();draw()}):null)),
       slide('Dim it','wallDim',0,85,5,'%')),
@@ -97,12 +92,11 @@ addPage('Look','Shape',{draw(){
       option('Position',pick('side',[['left','Left'],['center','Middle'],['right','Right']])),
       slide('Width','closedW',180,360,2),slide('Height','closedH',30,52,1),
       slide('Corners','radiusClosed',0,26,1),slide('From top','gap',0,30,1),
-      slide('Solid','closedGlass',40,100,5,'%'),slide('Clock','clockSize',100,150,5,'%')),
+      slide('Clock','clockSize',100,150,5,'%')),
     tile('Open','col',
       slide('Width','openW',660,880,10),slide('Height','openH',360,520,10),
       slide('Corners','radiusOpen',0,40,1),
       option('Presets',pick('corners',[['round','Round'],['soft','Soft'],['sharp','Sharp']])),
-      slide('Solid','glass',50,100,5,'%'),
       option('All sizes',pick('zoom',[[.9,'S'],[1,'M'],[1.15,'L'],[1.3,'XL']])),
       el('div',{},pill('Reset the look',false,()=>{Object.assign(prefs,structuredClone(DEFAULTS));localStorage.removeItem('wall');save('prefs',prefs);applyPrefs();draw()}))));
 }});

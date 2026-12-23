@@ -15,7 +15,7 @@ let pc={music:null,clips:[],files:[],agents:{sessions:[],asks:[],alerts:0},keys:
 // The look's own defaults are in look.js, which joins them on at the start.
 const prefs=Object.assign({stay:false,fahrenheit:false,lyrics:true,model:'',slots:['weather','focus','clip','pc']},load('prefs',{}));
 const setPref=(k,v)=>{prefs[k]=v;save('prefs',prefs);applyPrefs();draw()};
-function applyPrefs(){useLanguage(prefs.language);const look=getComputedStyle(document.documentElement);setTimeout(()=>send('dock_colours',{colours:{'--paper':look.getPropertyValue('--paper').trim(),'--ink':look.getPropertyValue('--ink').trim(),'--accent':look.getPropertyValue('--night').trim()}}),50);document.documentElement.dataset.theme=prefs.theme;document.documentElement.dataset.style=prefs.style;paint();send('stay',{on:prefs.stay});sized=''}
+function applyPrefs(){useLanguage(prefs.language);const look=getComputedStyle(document.documentElement);setTimeout(()=>send('dock_colours',{colours:{'--paper':look.getPropertyValue('--paper').trim(),'--ink':look.getPropertyValue('--ink').trim(),'--accent':look.getPropertyValue('--night').trim()}}),50);send('glass',{on:!!prefs.live});document.documentElement.dataset.live=prefs.live?'on':'';if(!prefs.live)island().classList.remove('lit');document.documentElement.dataset.style=prefs.style;paint();send('stay',{on:prefs.stay});sized=''}
 
 // ---- small pieces
 const pad=n=>String(n).padStart(2,'0');
@@ -45,21 +45,33 @@ const here=()=>rooms[room][page];
 function go(r,p){room=r;page=p||shownPages(r)[0]||Object.keys(rooms[r])[0];here().enter?.();draw()}
 const ordered=()=>[...prefs.order.filter(n=>rooms[n]),...Object.keys(rooms).filter(n=>!prefs.order.includes(n))];
 const shownPages=r=>Object.keys(rooms[r]).filter(p=>!prefs.offPages.includes(r+'/'+p));
-function draw(){
+let drawnAs=[];
+// quiet: the app redrawing by itself, not because you asked.
+function draw(quiet){
   if(!rooms[room])return;
   // Lists stay where they were scrolled to.
   const same=drawn===room+page,tops=same?[...document.querySelectorAll('#main .tile, #main pre')].map(t=>t.scrollTop):[];
   drawn=room+page;
-  $('#main').replaceChildren(here().draw());
+  const view=here().draw();
+  // Music moves on twice a second. Putting up the whole page again would pull
+  // a button from under the pointer, so only the tiles that read differently
+  // are swapped.
+  const fresh=[...view.children],marks=fresh.map(n=>n.outerHTML+[...n.querySelectorAll('input,select,textarea')].map(i=>i.value).join('\n'));
+  const old=$('#main').firstElementChild;
+  if(quiet===true&&same&&old?.style.cssText===view.style.cssText&&old.children.length===fresh.length)
+    fresh.forEach((n,i)=>{if(marks[i]!==drawnAs[i])old.children[i].replaceWith(n)});
+  else $('#main').replaceChildren(view);
+  drawnAs=marks;
   document.querySelectorAll('#main .tile, #main pre').forEach((t,i)=>t.scrollTop=tops[i]||0);
   const pages=shownPages(room);
   $('#subs').replaceChildren(...(pages.length>1?pages.map(n=>el('button',{class:n===page?'on':'',onclick:()=>go(room,n)},n)):[]));
   $('#nav').replaceChildren(...ordered().filter(n=>n!=='Look'&&!prefs.offRooms.includes(n)&&shownPages(n).length).map(n=>el('button',{class:n===room?'on':'',onclick:()=>go(n)},el('i',{class:'ic ni','aria-hidden':'true'},ICONS[n]||''),n)));
   here().tick?.();
+  document.querySelectorAll('#main .tile').forEach(t=>{const more=()=>t.classList.toggle('more',t.scrollHeight-t.clientHeight-t.scrollTop>4);t.onscroll=more;requestAnimationFrame(more)});
   closed();
 }
 const typing=()=>document.activeElement?.matches('input,select,textarea');
-const redraw=()=>{if(!typing()&&!held)draw()};
+const redraw=()=>{if(!typing()&&!held)draw(true)};
 
 // ---- the closed island, and what it has to tell
 let toast=null;
@@ -115,6 +127,8 @@ function size(w,h,flush){
   const top=!flush&&prefs.style==='island'?prefs.gap:0,key=[w,h,top,prefs.zoom,prefs.side].join();
   if(key===sized)return;
   sized=key;clearTimeout(shrinking);
+  island().style.marginTop=top+'px';
+  document.documentElement.dataset.side=prefs.side;
   const tell=()=>send('size',{w,h,top,zoom:+prefs.zoom,side:prefs.side});
   // A window that is getting smaller waits for the island to finish shrinking,
   // or it would cut the movement off.
@@ -124,10 +138,10 @@ function size(w,h,flush){
 function resize(){
   if(isOpen())return;
   const wide=island().classList.contains('live'),line=prefs.style==='line'&&!wide;
-  if(island().classList.contains('slim')){island().style.width='';size(150,6,true);return}
+  if(island().classList.contains('slim')){island().style.width='';size(162,10,true);return}
   const long=Math.max(360,prefs.closedW);
   island().style.width=line||!wide?'':long+'px';
-  size(line?150:wide?long:prefs.closedW,line?7:prefs.closedH);
+  size((line?150:wide?long:prefs.closedW)+12,(line?7:prefs.closedH)+6);
 }
 function openUp(){
   clearTimeout(shut);
@@ -192,17 +206,17 @@ function start(){
   addEventListener('mousedown',e=>{held=true;if(e.target.closest('input,textarea,select'))send('focus')});
   addEventListener('mouseup',()=>held=false);
   addEventListener('keydown',e=>{if(e.key==='Escape'){document.activeElement?.blur();pinned=false;close(true)}});
-  addEventListener('blur',()=>{held=false;document.activeElement?.blur();if(!box.matches(':hover'))close()});
+  addEventListener('blur',()=>{held=false;setTimeout(()=>{if(document.hasFocus())return;document.activeElement?.blur();if(!box.matches(':hover'))close()},150)});
   for(const[k,v]of Object.entries(DEFAULTS))if(prefs[k]===undefined)prefs[k]=structuredClone(v);
   if(!load('crisp',false)){
     if(prefs.zoom<1)prefs.zoom=1;
-    prefs.glass=prefs.closedGlass=100;
     save('prefs',prefs);save('crisp',true);
   }
   if(!load('ios',false)){
-    Object.assign(prefs,{theme:'ios',bg:'',accent:'',edgeColor:'',tiles:'colour',corners:'round',style:'island',edge:false,
+    Object.assign(prefs,{accent:'',edgeColor:'',corners:'round',style:'island',edge:false,
       closedW:230,closedH:37,radiusClosed:22,radiusOpen:42,gap:8});
     save('prefs',prefs);save('ios',true);
   }
-  applyPrefs();draw();setInterval(beat,500);
+  if(!load('clearer',false)){prefs.tint=10;prefs.frost=6;save('prefs',prefs);save('clearer',true)}
+  startGlass();applyPrefs();draw();setInterval(beat,500);
 }

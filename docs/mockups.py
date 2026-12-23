@@ -31,8 +31,6 @@ SHOTS = {
     'tasks': ('PC/Tasks', {}, True),
     'look': ('Look/Colours', {}, True),
     'shape': ('Look/Shape', {}, True),
-    'paper': ('Home/Today', {'theme': 'paper'}, True),
-    'vivid': ('Home/Today', {'theme': 'vivid'}, True),
     'alerts': ('Home/Alerts', {}, True),
     'files': ('Tools/Files', {}, True),
     'dockpage': ('Look/Dock', {}, True),
@@ -62,6 +60,19 @@ addEventListener('load', () => {
     agents:{sessions:[],asks:[],alerts:0}, connected:false, keys:[], startup:true, muted:false, micMuted:false, caps:false, charging:false};
   const [room, page] = PAGE.split('/');
   update(sample);
+  // The glass needs something behind it: the same wallpaper as the page's.
+  const wall = document.createElement('canvas'), g = wall.getContext('2d');
+  wall.width = Math.max(innerWidth, 800); wall.height = Math.max(innerHeight, 90);
+  g.fillStyle = '#1b1533'; g.fillRect(0, 0, wall.width, wall.height);
+  for (const [x, y, colour] of [[.18, .2, '#7c5cff'], [.85, .75, '#ff7a8a']]) {
+    const r = Math.hypot(wall.width, wall.height) * .55, fade = g.createRadialGradient(x * wall.width, y * wall.height, 0, x * wall.width, y * wall.height, r);
+    fade.addColorStop(0, colour); fade.addColorStop(1, colour + '00'); g.fillStyle = fade; g.fillRect(0, 0, wall.width, wall.height);
+  }
+  if (gl) {
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, wall);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    behindBox = [0, 0, wall.width, wall.height]; island().classList.add('lit'); followIsland(); setTimeout(paintGlass, 600); setTimeout(paintGlass, 1500);
+  }
   if (OPEN) { pinned = true; openUp(); setTimeout(() => go(room, page), 150); }
 });
 </script>
@@ -81,7 +92,7 @@ dock({battery: 86, colours: {'--paper':'#000', '--ink':'#fff', '--accent':'#0a84
 
 def shoot(profile, name, size, address):
     picture = os.path.join(OUT, name + '.png')
-    subprocess.run([EDGE[0], '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+    subprocess.run([EDGE[0], '--headless=new', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--hide-scrollbars', '--no-first-run',
                     f'--user-data-dir={profile}', f'--window-size={size}', '--force-device-scale-factor=1.5',
                     '--virtual-time-budget=6000', f'--screenshot={picture}', address], capture_output=True, timeout=90)
     print(name, os.path.getsize(picture) if os.path.exists(picture) else 'MISSING')

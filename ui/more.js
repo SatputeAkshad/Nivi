@@ -64,7 +64,8 @@ addPage('PC','Tasks',{enter:readTasks,tick(){if(Date.now()-taskAt>4000)readTasks
 let drives=[];
 async function readDrives(){try{drives=await call('drives')}catch{}redraw()}
 addPage('PC','Drives',{enter:readDrives,draw(){
-  return grid('repeat(3,1fr)','repeat(2,minmax(0,1fr))',...drives.slice(0,6).map((d,i)=>el('button',{class:'tile col '+['mint','peach','lilac'][i%3],onclick:()=>{send('drive',{letter:d.letter});close(true)}},el('h2',{},'Drive '+d.letter),el('span',{class:'huge'},d.free+' GB'),meter('free of '+d.total+' GB',100-100*d.free/d.total,''))));
+  if(!drives.length)return grid('1fr',null,tile('Drives','col',hint('Looking for your drives…')));
+    return grid('repeat(3,1fr)','repeat(2,minmax(0,1fr))',...drives.slice(0,6).map((d,i)=>el('button',{class:'tile col '+['mint','peach','lilac'][i%3],onclick:()=>{send('drive',{letter:d.letter});close(true)}},el('h2',{},'Drive '+d.letter),el('span',{class:'huge'},d.free+' GB'),meter('free of '+d.total+' GB',100-100*d.free/d.total,''))));
 }});
 
 // ---- reminders written the way they are said: "call mum tomorrow 6pm"

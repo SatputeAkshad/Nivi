@@ -7,6 +7,7 @@ mod clips;
 mod coding;
 mod convert;
 mod dock;
+mod glass;
 mod media;
 mod night;
 mod notices;
@@ -48,10 +49,15 @@ use sound::Sound;
 const BANNER: &str = include_str!("../ui/banner.html");
 const DOCK_PAGE: &str = include_str!("../ui/dock.html");
 const CLOSED: (f64, f64) = (250.0, 40.0);
+/// The island's window. It stays this big: resizing it under a moving island
+/// cut the movement off and flashed black.
+const FRAME: (f64, f64) = (940.0, 680.0);
 const SHELVES: usize = 3;
 
 enum Message {
     FromPage(String),
+    /// There is a new picture of what is behind the island.
+    Behind(String),
     Tick,
     Hotkey,
     /// Picked from the tray icon, or asked for by starting Nivi again.
@@ -79,6 +85,7 @@ fn page(path: &str) -> (&'static str, &'static str) {
         "/extra.js" => ("text/javascript", include_str!("../ui/extra.js")),
         "/lang.js" => ("text/javascript", include_str!("../ui/lang.js")),
         "/more.js" => ("text/javascript", include_str!("../ui/more.js")),
+        "/glass.js" => ("text/javascript", include_str!("../ui/glass.js")),
         "/look.js" => ("text/javascript", include_str!("../ui/look.js")),
         _ => ("text/html", include_str!("../ui/index.html")),
     }
@@ -116,6 +123,55 @@ fn decode(text: &str) -> Vec<u8> {
         }
     }
     out
+}
+
+/// Keeps Windows from ever drawing a title bar on the island's window. Trimming
+/// a window that could have one paints pieces of an old one beside the island,
+/// and showing or focusing the window puts the styles back.
+unsafe extern "system" fn no_title(window: HWND, message: u32, w: usize, l: isize, _: usize, _: usize) -> isize {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    match message {
+        WM_STYLECHANGING if w as i32 == GWL_STYLE => (*(l as *mut STYLESTRUCT)).styleNew &= !TITLE,
+        WM_NCPAINT => return 0,
+        WM_NCACTIVATE => return 1,
+        // The two undocumented ways a themed caption gets drawn.
+        0x00AE | 0x00AF => return 0,
+        _ => {}
+    }
+    windows_sys::Win32::UI::Shell::DefSubclassProc(window, message, w, l)
+}
+
+/// WS_CAPTION, WS_SYSMENU, WS_THICKFRAME and the two buttons.
+const TITLE: u32 = 0x00C0_0000 | 0x0008_0000 | 0x0004_0000 | 0x0002_0000 | 0x0001_0000;
+
+fn bare(window: HWND) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    unsafe {
+        windows_sys::Win32::UI::Shell::SetWindowSubclass(window, Some(no_title), 1, 0);
+        SetWindowLongPtrW(window, GWL_STYLE, GetWindowLongPtrW(window, GWL_STYLE) & !(TITLE as isize));
+        SetWindowPos(window, std::ptr::null_mut(), 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+/// Lets only the island's part of its window be seen and clicked. Everything
+/// else goes to what is behind.
+fn cut(window: &Window, size: (f64, f64), zoom: f64, side: &str, glass: &glass::Glass) {
+    let pixel = zoom * window.scale_factor();
+    let (width, whole) = ((size.0 * pixel) as i32, (FRAME.0 * pixel) as i32);
+    let left = match side {
+        "left" => 0,
+        "right" => whole - width,
+        _ => (whole - width) / 2,
+    };
+    let height = (size.1 * pixel).ceil() as i32;
+    if let (Ok(mut seen), Ok(at)) = (glass.lock(), window.outer_position()) {
+        seen.island = (at.x + left, at.y, width, height);
+        (seen.start, seen.pixel) = (left, pixel);
+        seen.screen_top = window.primary_monitor().map_or(at.y, |screen| screen.position().y);
+    }
+    unsafe {
+        // Windows owns the region from here on.
+        windows_sys::Win32::Graphics::Gdi::SetWindowRgn(window.hwnd() as HWND, windows_sys::Win32::Graphics::Gdi::CreateRectRgn(left, 0, left + width, height), 1);
+    }
 }
 
 /// Puts the window at the top of the main screen: left, middle or right.
@@ -180,6 +236,7 @@ struct App {
     notices: Value,
     /// The file picked for converting.
     picked: Option<PathBuf>,
+    glass: glass::Glass,
 }
 
 impl App {
@@ -229,8 +286,19 @@ impl App {
             "size" => {
                 let zoom = float("zoom").clamp(0.7, 1.4);
                 let _ = view.zoom(zoom);
-                let size = (float("w").clamp(100.0, 900.0) * zoom, float("h").clamp(6.0, 600.0) * zoom);
-                place(window, size, float("top").clamp(0.0, 60.0), &text("side"));
+                let side = text("side");
+                place(window, (FRAME.0 * zoom, FRAME.1 * zoom), 0.0, &side);
+                let top = float("top").clamp(0.0, 60.0);
+                cut(window, (float("w").clamp(100.0, 920.0), top + float("h").clamp(6.0, 620.0)), zoom, &side, &self.glass);
+            }
+            // Seeing behind needs the island left out of captures; without
+            // that it would photograph itself, so it stays plain.
+            "glass" => {
+                let on = ask["on"].as_bool().unwrap_or(false);
+                let excluded = glass::exclude(self.hwnd, on);
+                if let Ok(mut seen) = self.glass.lock() {
+                    seen.on = on && excluded;
+                }
             }
             "focus" => {
                 window.set_focus();
@@ -592,7 +660,15 @@ fn knock() -> windows_sys::Win32::Foundation::HANDLE {
     unsafe { CreateEventW(std::ptr::null(), 0, 0, w!("Local\\Nivi.Open")) }
 }
 
-fn serve(request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
+fn serve(request: Request<Vec<u8>>, glass: &glass::Glass) -> Response<Cow<'static, [u8]>> {
+    if request.uri().path() == "/behind" {
+        let picture = glass.lock().map(|seen| seen.picture.to_vec()).unwrap_or_default();
+        return Response::builder()
+            .header("Content-Type", "image/bmp")
+            .header("Cache-Control", "no-store")
+            .body(Cow::Owned(picture))
+            .expect("the picture");
+    }
     let (kind, body) = page(request.uri().path());
     Response::builder()
         .header("Content-Type", format!("{kind}; charset=utf-8"))
@@ -667,6 +743,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .with_inner_size(LogicalSize::new(size.0, size.1))
     };
     let window = island("Nivi", CLOSED).build(&events)?;
+    bare(window.hwnd() as HWND);
     place(&window, CLOSED, 6.0, "center");
     // The message banner: a second window that clicks pass through.
     let banner = island("Nivi banner", (600.0, 56.0)).with_visible(false).build(&events)?;
@@ -674,9 +751,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let mut context = WebContext::new(Some(store::folder().join("web")));
     let (from_page, from_drag) = (events.create_proxy(), events.create_proxy());
+    let seen = glass::Glass::default();
+    let behind = seen.clone();
     let view = WebViewBuilder::new_with_web_context(&mut context)
         .with_transparent(true)
-        .with_custom_protocol("app".into(), |_, request| serve(request))
+        .with_custom_protocol("app".into(), move |_, request| serve(request, &behind))
         .with_url("app://localhost/")
         // The island never leaves its own page.
         .with_navigation_handler(|url| url.starts_with("http://app.localhost") || url.starts_with("app://"))
@@ -763,7 +842,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         colours: json!({}),
         notices: Value::Null,
         picked: None,
+        glass: seen,
     };
+    let pictures = events.create_proxy();
+    glass::start(app.glass.clone(), app.hwnd as isize, move |line| pictures.send_event(Message::Behind(line)).is_ok());
 
     app.dock.apply();
     let mut dock_shown = false;
@@ -806,6 +888,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 }
             }
+            Event::UserEvent(Message::Behind(line)) => tell(line),
             Event::UserEvent(Message::Tick) => {
                 tell(format!("window.update&&window.update({})", app.tick(&window)));
                 // The dock steps aside for games and films.

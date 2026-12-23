@@ -1,7 +1,4 @@
-:root{--paper:#f4efe8;--ink:#231f2b;--soft:#7d7689;--card:#fff;--night:#2b2440;--on-night:#fff;--peach:#ffc9a3;--lilac:#cdbcff;--mint:#b9ead9;--rose:#ffc2d1;--sky:#bfe0ff;--wash:rgba(35,31,43,.07);--tint-ink:#231f2b;--glow:#ff9d6c;--ease:cubic-bezier(.22,1,.36,1)}
-[data-theme=ink]{--paper:#0c0c0f;--ink:#f3f0f8;--soft:#9b95a8;--card:#1b1a21;--night:#2d2a3a;--peach:#3a2a22;--lilac:#2b2542;--mint:#17332b;--rose:#3b222c;--sky:#1c2c3f;--wash:rgba(255,255,255,.09);--tint-ink:#f3f0f8}
-[data-theme=ember]{--paper:#17110f;--ink:#fbeee4;--soft:#b59c8d;--card:#241a16;--night:#e8692c;--on-night:#1b0d05;--peach:#3b2317;--lilac:#33201a;--mint:#2b2318;--rose:#3a1e1a;--sky:#2a2220;--wash:rgba(255,200,170,.1);--tint-ink:#fbeee4}
-[data-theme=meadow]{--paper:#eef4ea;--ink:#1f2b23;--soft:#66756a;--night:#24402f;--peach:#ffdcae;--lilac:#d8d2f5;--mint:#bfe8c6;--rose:#f7cbc4;--sky:#c6e4ee}
+:root{--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:transparent;overflow:hidden;height:100%}
 body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",sans-serif;color:var(--ink);user-select:none}
@@ -10,7 +7,7 @@ button{cursor:pointer;transition:transform .15s var(--ease)}
 button:active{transform:scale(.95)}
 button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 2px var(--night)}
-option{background:var(--card);color:var(--ink)}
+option{background:#2c2c2e;color:#fff}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:var(--wash);border-radius:3px}
 .ic{font-family:"Segoe Fluent Icons","Segoe MDL2 Assets";font-style:normal}
 
@@ -121,15 +118,9 @@ nav button.on{background:var(--ink);color:var(--paper)}
 .open #note.show{display:block}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #brush{font-size:14px;width:28px;height:28px;background:var(--wash)}
-[data-theme=ocean]{--paper:#0e2433;--ink:#eaf6ff;--soft:#8fb3c9;--card:#16344a;--night:#4dabf7;--on-night:#06223a;--peach:#3d3a2e;--lilac:#27325c;--mint:#154a45;--rose:#4a2c46;--sky:#17456b;--wash:rgba(200,230,255,.1);--tint-ink:#eaf6ff}
-[data-theme=sakura]{--paper:#fff0f3;--ink:#3d1f2b;--soft:#9a6b7c;--night:#c2255c;--peach:#ffd8c2;--lilac:#ead7ff;--mint:#d3f2dc;--rose:#ffc9d9;--sky:#d6e9ff}
-#island{background:color-mix(in srgb,var(--paper) var(--glass,100%),transparent)}
 .moon{background:var(--moon,#ffb98d)}
 [data-corners=soft] #island.open{border-radius:18px}[data-corners=soft] :is(.tile,.sound,nav){border-radius:12px}[data-corners=soft] :is(.pill,.item,.field,nav button,#subs button){border-radius:8px}
 [data-corners=sharp] #island,[data-corners=sharp] #island.open{border-radius:4px}[data-corners=sharp] :is(.tile,.sound,nav,.pill,.item,.field,nav button,#subs button,.art){border-radius:2px}
-[data-tiles=plain] :is(.peach,.lilac,.mint,.rose,.sky){background:var(--card);color:var(--ink)}
-[data-tiles=outline] :is(.tile,.sound,nav){background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 18%,transparent)}
-[data-tiles=outline] :is(.tile.night,.sound.on){background:var(--night);color:var(--on-night)}
 [data-font=serif] body{font-family:"Sitka Text",Georgia,serif}[data-font=serif] :is(.huge,.mid){font-family:"Sitka Display",Georgia,serif}
 [data-font=mono] :is(body,.huge,.mid){font-family:"Cascadia Code",Consolas,monospace;letter-spacing:0}[data-font=mono] body{font-size:12px}
 [data-font=hand] :is(body,.huge,.mid){font-family:"Segoe Print","Comic Sans MS",cursive;letter-spacing:0}[data-font=hand] body{font-size:12px}
@@ -137,7 +128,7 @@ nav button.on{background:var(--ink);color:var(--paper)}
 .option .row{gap:4px}.option .pill{padding:4px 9px}
 .swatch{width:20px;height:20px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.45)}
 .picker{width:26px;height:22px;border:0;background:none;padding:0;cursor:pointer}
-#island:not(.open){width:var(--closed-w,250px);height:var(--closed-h,40px);border-radius:var(--r-closed,20px);background:color-mix(in srgb,var(--paper) var(--closed-glass,100%),transparent)}
+#island:not(.open){width:var(--closed-w,250px);height:var(--closed-h,40px);border-radius:var(--r-closed,20px)}
 [data-style=notch] #island:not(.open){border-radius:0 0 var(--r-closed,20px) var(--r-closed,20px)}
 [data-style=notch] #island.open{border-radius:0 0 var(--r-open,30px) var(--r-open,30px)}
 [data-style=line] #island:not(.open){height:7px;width:150px;background:var(--night)}
@@ -155,10 +146,6 @@ nav button.on{background:var(--ink);color:var(--paper)}
 [data-eyes=round] .moon:not([data-mood]) i,[data-eyes=round] .moon[data-mood=""] i{width:13%;height:13%;background:#6b3f4e;border:0;border-radius:50%}
 [data-eyes=big] .moon:not([data-mood]) i,[data-eyes=big] .moon[data-mood=""] i{top:32%;width:20%;height:24%;background:#fff;border:2px solid #6b3f4e;border-radius:50%}
 [data-eyes=bar] .moon:not([data-mood]) i,[data-eyes=bar] .moon[data-mood=""] i{top:32%;width:9%;height:22%;background:#6b3f4e;border:0;border-radius:2px}
-[data-theme=black]{--paper:#000;--ink:#f5f5f5;--soft:#8e8e93;--card:#131315;--night:#f5f5f5;--on-night:#000;--peach:#1c1c1e;--lilac:#1c1c1e;--mint:#1c1c1e;--rose:#1c1c1e;--sky:#1c1c1e;--wash:rgba(255,255,255,.1);--tint-ink:#f5f5f5}
-[data-theme=silver]{--paper:#e6e7ea;--ink:#1d1e22;--soft:#6d7078;--card:#f7f7f9;--night:#3a3d45;--peach:#f7f7f9;--lilac:#dcdde2;--mint:#f7f7f9;--rose:#dcdde2;--sky:#f7f7f9}
-[data-theme=vivid]{--paper:#14101f;--ink:#fff;--soft:#b3a8d1;--card:#221b36;--night:#ff3d81;--on-night:#fff;--peach:#ff922b;--lilac:#845ef7;--mint:#12b886;--rose:#f03e8c;--sky:#228be6;--wash:rgba(255,255,255,.14);--tint-ink:#fff}
-[data-theme=glass]{--paper:rgba(24,26,34,.95);--ink:#fff;--soft:#c3c6d4;--card:rgba(255,255,255,.1);--night:rgba(255,255,255,.88);--on-night:#14151c;--peach:rgba(255,180,130,.22);--lilac:rgba(180,160,255,.22);--mint:rgba(140,230,200,.2);--rose:rgba(255,150,180,.2);--sky:rgba(140,200,255,.2);--wash:rgba(255,255,255,.12);--tint-ink:#fff}
 .option.wide{grid-template-columns:70px 1fr 48px}.option small{text-align:right;color:var(--soft)}
 #subs button{white-space:nowrap}
 .tile.col:has(>.option){gap:4px;padding-block:10px}.tile.col>.option .pill{padding:3px 9px}.tile.col>.option .field{padding:3px 10px}
@@ -233,3 +220,55 @@ nav button.on{background:var(--ink);color:var(--paper)}
 [data-theme=ios] .pill.switch.on::after{translate:16px 0}
 [data-theme=ios] .night :has(>.round){justify-content:center;gap:18px}
 [data-theme=ios] .peach.between{overflow:hidden;padding-block:3px}
+
+/* where the island sits in its window */
+#island{transition:width .45s var(--ease),height .45s var(--ease),border-radius .45s var(--ease),margin-top .45s var(--ease)}
+[data-theme=ios] #island{transition:width .6s var(--spring),height .6s var(--spring),border-radius .6s var(--spring),margin-top .45s var(--ease)}
+[data-side=left] #island{margin-left:0}
+[data-side=right] #island{margin-right:0}
+.tile.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 34px),transparent);mask-image:linear-gradient(#000 calc(100% - 34px),transparent)}
+
+/* ---- liquid glass ---- */
+[data-theme=ios]{--card:rgba(20,20,28,.2);--wash:rgba(255,255,255,.13);--soft:rgba(255,255,255,.72);--peach:rgba(255,255,255,.085);--lilac:rgba(255,255,255,.085);--mint:rgba(255,255,255,.085);--rose:rgba(255,255,255,.085);--sky:rgba(255,255,255,.085);
+  --rim:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.08),inset 0 0 0 .5px rgba(255,255,255,.16);--jelly:linear(0,.22,.55,.86,1.07,1.15,1.12,1.04,.98,.965,.98,1,1.008,1.004,1)}
+[data-theme=ios] body{text-shadow:0 0 2px rgba(0,0,0,.55),0 1px 4px rgba(0,0,0,.45)}
+[data-theme=ios] #island{background:rgba(24,24,28,.93);isolation:isolate}
+[data-theme=ios][data-live=on] #island.lit{background:rgba(24,24,28,.55)}
+#glass{position:absolute;inset:0;z-index:0;pointer-events:none;display:none}
+#behind{display:block;width:100%;height:100%}
+[data-live=on] #island.lit #glass{display:block}
+/* the tint over it, and the light caught on its edge */
+#sheen{position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(165deg,rgba(255,255,255,.17),rgba(255,255,255,0) 26%,rgba(255,255,255,0) 72%,rgba(255,255,255,.08)),rgba(12,12,18,var(--tint,.1));
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 22px rgba(255,255,255,.1)}
+#closed{position:relative;z-index:1}#open{z-index:1}
+[data-wall=on] #island.open :is(#glass,#sheen){display:none}
+[data-theme=ios] #island.slim:not(.open){background:#8e8e93!important}
+#island.slim:not(.open) :is(#glass,#sheen){display:none}
+
+[data-theme=ios] :is(.tile,.sound){background:var(--card);box-shadow:var(--rim)}
+[data-theme=ios] .tile.night{background:var(--card)}
+[data-theme=ios] .widget.lilac{background:linear-gradient(170deg,rgba(40,120,220,.55),rgba(90,170,245,.36))}
+[data-theme=ios] #note{background:rgba(44,44,50,.96);box-shadow:var(--rim)}
+
+/* the tab bar floats as its own piece of glass */
+[data-theme=ios] nav{height:46px;background:var(--card);border:0;border-radius:23px;box-shadow:var(--rim);padding:0 4px}
+[data-theme=ios] nav button{color:rgba(255,255,255,.72);padding:3px 18px;border-radius:19px}
+[data-theme=ios] nav button.on{background:rgba(255,255,255,.17);color:#5ac8fa;box-shadow:var(--rim)}
+[data-theme=ios] .ni{font-size:16px}
+[data-theme=ios] #subs:not(:empty){border-radius:15px;box-shadow:var(--rim)}
+[data-theme=ios] #subs button{border-radius:13px}
+[data-theme=ios] #subs button.on{background:rgba(255,255,255,.26);box-shadow:var(--rim)}
+[data-theme=ios] :is(.pill:not(.switch),.item,#brush){box-shadow:var(--rim)}
+
+/* buttons swell like a drop when pressed and settle back */
+[data-theme=ios] button{transition:transform .5s var(--jelly),background-color .2s,box-shadow .2s}
+[data-theme=ios] button:hover:not(:disabled){filter:brightness(1.18)}
+[data-theme=ios] button:active:not(:disabled){transform:scale(1.12);transition-duration:.12s}
+[data-theme=ios] :is(.item,.sound):active{transform:scale(.97)}
+[data-theme=ios] .night .round{width:40px;height:40px;background:rgba(255,255,255,.07);box-shadow:var(--rim)}
+[data-theme=ios] .night .round.main{width:48px;height:48px;background:rgba(255,255,255,.16)}
+[data-theme=ios] .night .round:hover{background:rgba(255,255,255,.2)}
+[data-theme=ios] .night .round:active{transform:scale(1.22);background:rgba(255,255,255,.34)}
+@media (prefers-reduced-motion:reduce){[data-theme=ios] button{transition:none}}
+#island.open{width:var(--open-w,740px)!important}

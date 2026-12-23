@@ -5,7 +5,7 @@
 ![Rust](https://img.shields.io/badge/Rust-2021-b7410e)
 ![Windows 11](https://img.shields.io/badge/Windows-11-0078D4)
 ![WebView2](https://img.shields.io/badge/UI-WebView2-7c5cff)
-![Version](https://img.shields.io/badge/version-0.7.0-ff7a8a)
+![Version](https://img.shields.io/badge/version-0.8.0-ff7a8a)
 
 <img src="docs/pictures/home.png" alt="Nivi open on its home page" width="900">
 
@@ -57,7 +57,7 @@ through WebView2.
   - Document conversion with Microsoft Office; PDF pages to pictures
   - Website and sales numbers from Plausible, Stripe and Gumroad
 - Customization
-  - An iOS-style look by default and ten other themes, your own colours and wallpaper, fonts and tile styles
+  - An iPhone-style liquid glass look that blurs and bends what is behind it, with your own button colour, wallpaper and fonts
   - Island, notch or line; position, size, corners and opacity
   - Turn sections and pages on or off and reorder them
   - Settings backup and restore
@@ -78,8 +78,7 @@ through WebView2.
 | **Search** <br> <img src="docs/pictures/search.png" alt="Search page" width="420"> | **Clipboard** <br> <img src="docs/pictures/clipboard.png" alt="Clipboard page" width="420"> |
 | **Calendar** <br> <img src="docs/pictures/calendar.png" alt="Calendar page" width="420"> | **Quick switches** <br> <img src="docs/pictures/quick.png" alt="Quick switches page" width="420"> |
 | **Task manager** <br> <img src="docs/pictures/tasks.png" alt="Task manager page" width="420"> | **Colours** <br> <img src="docs/pictures/look.png" alt="Colours page" width="420"> |
-| **Shape and size** <br> <img src="docs/pictures/shape.png" alt="Shape page" width="420"> | **Paper theme** <br> <img src="docs/pictures/paper.png" alt="Paper theme" width="420"> |
-| **Vivid theme** <br> <img src="docs/pictures/vivid.png" alt="Vivid theme" width="420"> | **Notifications** <br> <img src="docs/pictures/alerts.png" alt="Notifications page" width="420"> |
+| **Shape and size** <br> <img src="docs/pictures/shape.png" alt="Shape page" width="420"> | **Notifications** <br> <img src="docs/pictures/alerts.png" alt="Notifications page" width="420"> |
 | **File conversion** <br> <img src="docs/pictures/files.png" alt="File conversion page" width="420"> | **Dock settings** <br> <img src="docs/pictures/dockpage.png" alt="Dock settings page" width="420"> |
 | **Hindi** <br> <img src="docs/pictures/language.png" alt="Nivi in Hindi" width="420"> | |
 
@@ -119,6 +118,11 @@ Nivi goes online only for the things you use: weather and city search
 links, GitHub to look for updates (you can turn that off), and the AI and sales
 services whose keys you add. Notifications are only read from Windows, never
 saved or sent.
+
+**Live glass** takes pictures of the screen right behind the island to draw the
+blur. They stay in memory and are never saved or sent. While it is on,
+screenshots and screen sharing leave Nivi out; turn it off under
+*brush button, Colours* if you want Nivi to appear in them.
 
 ## Updating the pictures
 
